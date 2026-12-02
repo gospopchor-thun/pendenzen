@@ -1,0 +1,14 @@
+# Verantwortliche für die Vereinspendenzen
+# Pro Zeile:  Kürzel = Name
+# Der Name ist optional. Zeilen mit # am Anfang werden ignoriert.
+# Nach dem Ändern auf GitHub speichern – das Dashboard übernimmt die Liste beim nächsten Öffnen.
+
+Alle = ganzer Vorstand
+DAC = Claudia Dänzer
+GUA = Andreas Gugger
+NUT = Thomas Neuemschwander
+RAP = Radostin Papasov
+SCO = Oliver Schneiter
+SID = Sigrist Daniela
+STJ = Judith Strub
+ZIM = Markus Zingg
