@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Konzertplanung Gospopchor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, klar, Vorstandssitzung statt Projektsoftware
+   IDEA: ein Konzertprogramm – Pendenzen als Programmfolge mit grossen Daten
+   PICTURE: Konzertpipeline-Karten mit Fortschritt + Countdown, darunter die "Setlist" der Pendenzen
+   COLOUR and TYPE: Beere als Bühnenfarbe, weisser Grund, Signalrot nur für Überfälliges; Figtree
+   LAYOUT: Kopfband, Pipeline, Kennzahlen, Filter, gruppierte Liste, Bearbeiten im Seitenpanel */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141016);--ink:light-dark(#1d1820,#f1ebf0);--mute:light-dark(#6b6270,#a99fab);
+--line:light-dark(#e9e3ea,#2e2731);--soft:light-dark(#f7f1f5,#1f1922);--band:light-dark(#6b1d45,#3b1027);
+--bandInk:#fff;--acc:light-dark(#b0245f,#ee6aa0);--red:light-dark(#d23a1e,#ff7a5c);--ok:light-dark(#2f7d4f,#6fcf97);
+--wait:light-dark(#9a6a00,#e8b54a);--card:light-dark(#fff,#1b161d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--band);color:var(--bandInk);padding-bottom:clamp(24px,3vw,36px)}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.sub{margin:6px 0 0;opacity:.85}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid transparent;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.task:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.b-light{background:#fff;color:#4a1430}.b-ghost{background:transparent;color:inherit;border-color:currentColor}
+.b-acc{background:var(--acc);color:#fff}.b-plain{background:var(--soft);color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.45;cursor:default}
+.file{font-size:14px;opacity:.85;margin-top:10px}
+.pipe{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:22px}
+.pc{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:14px 16px;color:#fff;text-align:left;display:block;min-height:0;width:100%}
+.pc.on{background:#fff;color:#3b1027}
+.pc .n{font-weight:800;font-size:19px;line-height:1.2}.pc .d{font-size:14px;opacity:.85}
+.bar{height:8px;border-radius:9px;background:rgba(255,255,255,.25);margin:10px 0 6px;overflow:hidden;display:flex}
+.pc.on .bar{background:#f0e2ea}.bar i{display:block;background:#fff}.pc.on .bar i{background:#6b1d45}.bar i.r{background:#ff8a6e}
+.pc .s{font-size:13px;opacity:.9}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--card);text-align:left;color:var(--ink);display:block;width:100%;min-height:0}
+.kpi b{display:block;font-size:clamp(28px,3.4vw,40px);line-height:1.1;font-weight:800}.kpi span{color:var(--mute);font-size:14px}
+.kpi.red b{color:var(--red)}.kpi.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:20px 0 6px}
+select,input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px}
+input[type=search]{flex:1 1 220px}textarea{width:100%;padding:10px 12px;min-height:110px;resize:vertical}
+label.chk{display:inline-flex;gap:8px;align-items:center;min-height:44px;color:var(--mute)}label.chk input{min-height:0;width:20px;height:20px}
+h2{font-size:22px;margin:28px 0 8px;display:flex;gap:10px;align-items:baseline}h2 small{font-size:15px;color:var(--mute);font-weight:500}
+h2.red{color:var(--red)}
+.list{border-top:1px solid var(--line)}
+.task{display:grid;grid-template-columns:7.2em minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.task:hover{background:var(--soft)}
+.dt{font-weight:800;font-size:17px;line-height:1.15;white-space:nowrap}.dt small{display:block;font-weight:500;font-size:13px;color:var(--mute)}
+.late .dt{color:var(--red)}
+.tt{font-weight:600}.meta{font-size:14px;color:var(--mute)}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:99px;padding:2px 10px;white-space:nowrap;background:var(--soft);border:1px solid var(--line)}
+.st-inarbeit{color:var(--acc)}.st-wartet{color:var(--wait)}.st-erledigt{color:var(--ok)}.st-entfllt{color:var(--mute);text-decoration:line-through}
+.pr{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--line)}.pr-hoch{background:var(--red)}.pr-mittel{background:var(--wait)}
+.chg{color:var(--acc);font-weight:800}
+.right{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.done{width:44px;padding:0;justify-content:center;background:var(--soft);border:1px solid var(--line);color:var(--ok);font-size:20px}
+.empty{color:var(--mute);padding:14px 4px}
+.drop{border:2px dashed var(--line);border-radius:18px;padding:clamp(24px,5vw,56px);text-align:center;margin-top:8px}
+.drop.over{border-color:var(--acc);background:var(--soft)}
+.drop h2{justify-content:center;margin-top:0;font-size:26px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;text-align:left;margin:22px 0 0;padding:0;list-style:none;counter-reset:s}
+.steps li{background:var(--soft);border-radius:12px;padding:14px;counter-increment:s}.steps li::before{content:counter(s) ". ";font-weight:800;color:var(--acc)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:600}
+.panel{visibility:hidden;position:fixed;inset:0 0 0 auto;width:min(480px,100%);background:var(--bg);border-left:1px solid var(--line);box-shadow:-20px 0 40px rgba(0,0,0,.18);padding:22px;overflow:auto;transform:translateX(105%);transition:transform .2s;z-index:20}
+.panel.open{transform:none;visibility:visible}
+.shade{position:fixed;inset:0;background:rgba(20,10,20,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:19}.shade.open{opacity:1;pointer-events:auto}
+.panel h3{font-size:24px;line-height:1.15;margin:4px 0 6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}.seg button{background:var(--soft);border-color:var(--line);color:var(--ink)}.seg button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.fld{margin:14px 0}.fld>span{display:block;font-weight:600;margin-bottom:4px}.hint{font-size:13px;color:var(--mute)}
+.desc{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:15px}
+.toast[hidden]{display:none!important}.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:30;max-width:90vw;display:none}
+details{margin-top:28px;border-top:1px solid var(--line);padding-top:12px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+@media(max-width:700px){.pipe{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.pc{flex:0 0 80%;scroll-snap-align:start}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.task{grid-template-columns:5.6em minmax(0,1fr)}.task .right{grid-column:1/-1;justify-content:flex-start}}
+@media(prefers-reduced-motion:reduce){.panel,.shade{transition:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div><h1>Konzertplanung Gospopchor</h1><p class="sub" id="sub">Pendenzen auf einen Blick – direkt aus der Excel-Planung.</p></div>
+    <div class="actions">
+      <button class="b-ghost" id="reloadBtn" type="button" hidden>Neu laden</button>
+      <button class="b-light" id="saveBtn" type="button" disabled hidden>Änderungen speichern</button>
+      <button class="b-ghost" id="logoutBtn" type="button" hidden>Abmelden</button>
+    </div>
+  </div>
+  <div class="file" id="fileInfo"></div>
+  <div class="pipe" id="pipe"></div>
+</div></header>
+<input type="file" id="fileIn" accept=".xlsx" hidden>
+
+<main class="band"><div class="wrap">
+  <section id="start" class="drop">
+    <h2>Pendenzen Konzertplanung</h2>
+    <p id="startMsg">Melde dich mit deinem Microsoft-Konto an. Die Planung wird direkt aus OneDrive geladen und auch dorthin gespeichert.</p>
+    <p><button class="b-acc" id="loginBtn" type="button">Mit Microsoft anmelden</button></p>
+    <p class="hint" style="margin-top:28px">Ohne Anmeldung: <button class="b-plain" id="openBtn2" type="button">Excel-Datei manuell öffnen</button><br>Dann wird beim Speichern eine neue Datei heruntergeladen, die du selbst in OneDrive ersetzen musst.</p>
+  </section>
+
+  <section id="app" hidden>
+    <div class="kpis" id="kpis"></div>
+    <div class="filters">
+      <input type="search" id="q" placeholder="Aufgabe suchen …" aria-label="Suche">
+      <select id="fK" aria-label="Konzert"></select>
+      <select id="fW" aria-label="Verantwortlich"></select>
+      <select id="fS" aria-label="Strang"></select>
+      <label class="chk"><input type="checkbox" id="fD"> Erledigte zeigen</label>
+    </div>
+    <div id="lists"></div>
+    <div class="cols">
+      <div><h2>Offene Lessons Learned</h2><div id="aek"></div></div>
+      <div><h2>Ideenpool</h2><div id="ideen"></div></div>
+    </div>
+    <details><summary>So funktioniert das Dashboard</summary>
+      <p>Die Excel-Datei in OneDrive bleibt die einzige Quelle. Das Dashboard lädt sie beim Öffnen, du änderst Status, Bemerkung, Erledigt-Datum oder einen manuellen Zieltermin, und «Speichern» schreibt genau diese Zellen zurück in die Datei. Formeln, Formate und alle anderen Blätter bleiben unverändert.</p>
+      <p>Hat jemand anderes die Datei inzwischen geändert, wird nichts überschrieben: Das Dashboard lädt die neue Version, übernimmt deine Änderungen und du speicherst nochmals. Ist die Datei gerade in Excel geöffnet, kann das Speichern kurz blockiert sein – dann einfach später nochmals versuchen.</p>
+      <p>Nicht gespeicherte Änderungen bleiben in diesem Browser erhalten, bis du sie speicherst oder verwirfst.</p>
+      <p><button class="b-plain" id="copyBtn" type="button">Änderungsliste kopieren</button> <button class="b-plain" id="discardBtn" type="button">Alle Änderungen verwerfen</button></p>
+    </details>
+  </section>
+</div></main>
+
+<div class="shade" id="shade"></div>
+<aside class="panel" id="panel" aria-hidden="true"></aside>
+<div class="toast" id="toast" role="status"></div>
+<div class="toast" id="busy" role="status" hidden style="display:block;bottom:auto;top:16px"></div>
+
+<script>
+/* ===================== EINSTELLUNGEN – nur diese zwei Werte anpassen ===================== */
+window.DASH_CONFIG = {
+  clientId: '',   // «Anwendungs-ID (Client)» aus der App-Registrierung, z.B. '1a2b3c4d-....'
+  shareUrl: ''    // Freigabelink der Excel-Datei aus OneDrive, z.B. 'https://1drv.ms/x/c/....'
+};
+/* ========================================================================================= */
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STATUS=['Offen','In Arbeit','Wartet','Erledigt','Entfällt'];
+const normStatus=s=>STATUS.find(x=>x.toLowerCase()===String(s||'').trim().toLowerCase())||(s?String(s).trim():'Offen');
+const closed=s=>s==='Erledigt'||s==='Entfällt';
+const LS='gpc-dash-v1';
+const pad=n=>String(n).padStart(2,'0');
+const isoLocal=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const TODAY=isoLocal(new Date());
+const addDays=(iso,n)=>{const d=new Date(iso+'T12:00');d.setDate(d.getDate()+n);return isoLocal(d)};
+const fmt=iso=>iso?iso.slice(8,10)+'.'+iso.slice(5,7)+'.'+iso.slice(0,4):'';
+const days=iso=>Math.round((new Date(iso+'T12:00')-new Date(TODAY+'T12:00'))/864e5);
+const serialToIso=n=>{if(typeof n!=='number'||n<1)return '';const d=new Date(Date.UTC(1899,11,30)+Math.round(n)*864e5);return d.toISOString().slice(0,10)};
+const isoToSerial=iso=>{const [y,m,d]=iso.split('-').map(Number);return (Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5};
+const colNum=c=>{let n=0;for(const ch of c)n=n*26+ch.charCodeAt(0)-64;return n};
+const splitRef=r=>{const m=/^([A-Z]+)(\d+)$/.exec(r);return [m[1],+m[2]]};
+
+let S={name:'',buf:null,edits:{},loadedAt:''};
+let D=null;
+let F={q:'',k:'',w:'',s:'',done:false,kpi:''};
+let MODE='';let SRC=null;
+
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',4200)}
+function persist(){try{localStorage.setItem(LS,JSON.stringify({mode:MODE,name:S.name,loadedAt:S.loadedAt,edits:S.edits,b64:MODE==='file'?b64(S.buf):''}))}catch(e){}}
+function b64(buf){if(!buf)return '';const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
+function unb64(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer}
+
+/* ---------- Excel lesen ---------- */
+const P=new DOMParser();
+async function sheetPaths(zip){
+  const wb=P.parseFromString(await zip.file('xl/workbook.xml').async('string'),'application/xml');
+  const rel=P.parseFromString(await zip.file('xl/_rels/workbook.xml.rels').async('string'),'application/xml');
+  const tg={};for(const r of rel.getElementsByTagName('Relationship'))tg[r.getAttribute('Id')]=r.getAttribute('Target');
+  const out={};for(const s of wb.getElementsByTagName('sheet')){const id=s.getAttribute('r:id')||s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');let t=tg[id]||'';t=t.startsWith('/')?t.slice(1):'xl/'+t;out[s.getAttribute('name')]=t}
+  return out}
+async function readBook(buf){
+  const zip=await JSZip.loadAsync(buf);
+  const paths=await sheetPaths(zip);
+  const sst=[];const sf=zip.file('xl/sharedStrings.xml');
+  if(sf){const x=P.parseFromString(await sf.async('string'),'application/xml');for(const si of x.getElementsByTagName('si')){let t='';for(const n of si.getElementsByTagName('t'))t+=n.textContent;sst.push(t)}}
+  const read=async name=>{const p=paths[name];if(!p||!zip.file(p))return {};const x=P.parseFromString(await zip.file(p).async('string'),'application/xml');const rows={};
+    for(const c of x.getElementsByTagName('c')){const ref=c.getAttribute('r');if(!ref)continue;const [col,row]=splitRef(ref);const t=c.getAttribute('t');const v=c.getElementsByTagName('v')[0];const f=!!c.getElementsByTagName('f')[0];let val=null;
+      if(t==='s')val=v?sst[+v.textContent]:null;else if(t==='inlineStr'){val='';for(const n of c.getElementsByTagName('t'))val+=n.textContent}else if(t==='str'||t==='e')val=v?v.textContent:null;else if(t==='b')val=v?v.textContent==='1':null;else val=v&&v.textContent!==''?+v.textContent:null;
+      (rows[row]||(rows[row]={}))[col]={v:val,f}}
+    return rows};
+  return {paths,read}}
+const txt=c=>c&&c.v!=null&&c.v!==''?String(c.v).trim():'';
+const dateOrText=c=>!c||c.v==null||c.v==='' ? '' : typeof c.v==='number'?serialToIso(c.v):String(c.v).trim();
+
+async function parse(buf){
+  const {paths,read}=await readBook(buf);
+  if(!paths['Aufgaben'])throw new Error('Blatt «Aufgaben» nicht gefunden – ist das die richtige Datei?');
+  const [A,K,M,KA,LL,I]=await Promise.all(['Aufgaben','Konzerte','Masteraufgaben','Kurzauftritte','Lessons Learned','Ideenpool'].map(read));
+  const master={};for(const r in M){if(+r<2)continue;const id=txt(M[r].A);if(id)master[id]={desc:txt(M[r].F),fenster:txt(M[r].G)}}
+  const concerts={};
+  for(const r in K){if(+r<2)continue;const id=txt(K[r].A);if(!id)continue;concerts[id]={id,name:txt(K[r].C)||id,date:dateOrText(K[r].D),mus:txt(K[r].N),org:txt(K[r].O),kind:'Konzert'}}
+  for(const r in KA){if(+r<5)continue;const id=txt(KA[r].A);if(!id||!txt(KA[r].B))continue;concerts[id]={id,name:txt(KA[r].B),date:dateOrText(KA[r].C),kind:'Kurzauftritt'}}
+  const tasks=[];
+  for(const r in A){const row=+r;if(row<2)continue;const c=A[r];const id=txt(c.A);if(!id)continue;
+    const due=dateOrText(c.H);const ka=id.startsWith('KA-');
+    tasks.push({row,id,k:txt(c.B),mid:txt(c.C),strang:txt(c.E),bereich:txt(c.F),task:txt(c.G),
+      H:/^\d{4}-/.test(due)?due:'',dueText:/^\d{4}-/.test(due)?'':due,hEditable:!/^\d{4}-/.test(due)||!c.H?.f,
+      I:normStatus(txt(c.I)),wer:txt(c.J),prio:txt(c.K),L:txt(c.L),M:ka?'':dateOrText(c.M),mEditable:!(c.M&&c.M.f),anlass:ka?txt(c.M):''})}
+  const aek=[];for(const r in LL){if(+r<2)continue;const c=LL[r];if(txt(c.E)&&txt(c.G).toLowerCase()!=='ja')aek.push({k:txt(c.A),b:txt(c.B),e:txt(c.D),kons:txt(c.E),wer:txt(c.F)})}
+  const ideen=[];for(const r in I){if(+r<2)continue;const c=I[r];if(txt(c.C)&&!/umgesetzt|verworfen|erledigt/i.test(txt(c.E)))ideen.push({kat:txt(c.B),idee:txt(c.C),st:txt(c.E),jahr:txt(c.F)})}
+  return {tasks,concerts,master,aek,ideen,paths}}
+
+/* ---------- Ansicht ---------- */
+const view=t=>{const e=S.edits[t.row]||{};return {...t,...e,changed:!!S.edits[t.row]}};
+function bucket(t){if(t.I==='Erledigt'||t.I==='Entfällt')return 'done';if(!t.H)return 'none';if(t.H<TODAY)return 'late';if(t.H<=addDays(TODAY,30))return 'soon';return 'later'}
+function filtered(all){const q=F.q.toLowerCase();return all.filter(t=>(!F.k||t.k===F.k)&&(!F.w||t.wer.split('/').map(s=>s.trim()).includes(F.w))&&(!F.s||t.strang===F.s)&&(!q||(t.task+' '+t.bereich+' '+t.L+' '+t.wer).toLowerCase().includes(q))&&(!F.kpi||(F.kpi==='prog'?t.I==='In Arbeit':bucket(t)===F.kpi)))}
+const prioN=p=>({Hoch:0,Mittel:1,Niedrig:2})[p]??3;
+const cName=id=>{const c=D.concerts[id];return c?c.name:id};
+
+function render(){
+  const all=D.tasks.map(view);
+  const nChg=Object.keys(S.edits).length;
+  $('#saveBtn').disabled=!nChg;$('#saveBtn').textContent=nChg?`Änderungen speichern (${nChg})`:'Keine Änderungen';
+  $('#fileInfo').textContent=MODE==='cloud'?`${S.name} in OneDrive · zuletzt geändert ${SRC.modified}${SRC.by?' von '+SRC.by:''}${ACCOUNT?' · angemeldet als '+ACCOUNT:''}`:`Datei: ${S.name} · geladen ${S.loadedAt} (manuell geöffnet)`;
+  $('#sub').textContent=`Stand heute, ${fmt(TODAY)} – ${all.filter(t=>!closed(t.I)).length} offene Pendenzen`;
+  // Pipeline
+  const ids=[...new Set([...Object.keys(D.concerts),...all.map(t=>t.k)])].filter(id=>all.some(t=>t.k===id&&!closed(t.I))||(D.concerts[id]&&D.concerts[id].kind==='Konzert'&&D.concerts[id].date>=TODAY));
+  ids.sort((a,b)=>(D.concerts[a]?.date||'9')<(D.concerts[b]?.date||'9')?-1:1);
+  $('#pipe').innerHTML=ids.map(id=>{const c=D.concerts[id]||{name:id};const ts=all.filter(t=>t.k===id);const tot=ts.length,dn=ts.filter(t=>closed(t.I)).length,lt=ts.filter(t=>bucket(t)==='late').length;
+    const dd=c.date?days(c.date):null;const when=c.date?(dd>0?`in ${dd} Tagen`:dd===0?'heute':`vor ${-dd} Tagen`):'';
+    return `<button type="button" class="pc${F.k===id?' on':''}" data-k="${esc(id)}"><div class="n">${esc(c.name)}</div><div class="d">${esc(c.date?fmt(c.date)+' · '+when:(c.kind||''))}</div>
+    <div class="bar">${tot?`<i style="width:${dn/tot*100}%"></i><i class="r" style="width:${lt/tot*100}%"></i>`:''}</div>
+    <div class="s">${dn} von ${tot} erledigt${lt?` · <b>${lt} überfällig</b>`:''}${c.mus?`<br>Musik: ${esc(c.mus)}`:''}${c.org?`<br>Orga: ${esc(c.org)}`:''}</div></button>`}).join('');
+  // KPIs
+  const base=all.filter(t=>(!F.k||t.k===F.k));
+  const K=[['late','Überfällig',base.filter(t=>bucket(t)==='late').length,'red'],['soon','Nächste 30 Tage',base.filter(t=>bucket(t)==='soon').length],['prog','In Arbeit',base.filter(t=>t.I==='In Arbeit').length],['none','Laufend / ohne Termin',base.filter(t=>bucket(t)==='none').length]];
+  $('#kpis').innerHTML=K.map(([k,l,n,c])=>`<button type="button" class="kpi ${c||''}${F.kpi===k?' on':''}" data-kpi="${k}"><b>${n}</b><span>${l}</span></button>`).join('');
+  // Listen
+  const list=filtered(all);
+  const G=[['late','Überfällig','red'],['soon','Nächste 30 Tage'],['later','Später'],['none','Laufend / ohne Termin']];if(F.done)G.push(['done','Erledigt / entfällt']);
+  let html='';
+  for(const [b,label,cls] of G){let ts=list.filter(t=>bucket(t)===b);if(!ts.length&&(b!=='late'||F.kpi))continue;
+    ts.sort((x,y)=>b==='done'?(y.M||y.H||'').localeCompare(x.M||x.H||''):(x.H||'9').localeCompare(y.H||'9')||prioN(x.prio)-prioN(y.prio));
+    html+=`<h2 class="${cls||''}">${label} <small>${ts.length}</small></h2><div class="list">${ts.length?ts.map(row).join(''):'<div class="empty">Nichts überfällig – sehr gut.</div>'}</div>`}
+  $('#lists').innerHTML=html||'<p class="empty">Keine Pendenzen für diese Auswahl.</p>';
+  $('#aek').innerHTML=D.aek.length?`<table><thead><tr><th>Konzert</th><th>Konsequenz</th><th>Wer</th></tr></thead><tbody>${D.aek.map(a=>`<tr><td>${esc(a.k)}</td><td><b>${esc(a.kons)}</b><br><span class="meta">${esc(a.b)}${a.e?' – '+esc(a.e):''}</span></td><td>${esc(a.wer||'–')}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">Alles umgesetzt.</p>';
+  $('#ideen').innerHTML=D.ideen.length?`<table><thead><tr><th>Idee</th><th>Kategorie</th><th>Status</th></tr></thead><tbody>${D.ideen.map(i=>`<tr><td>${esc(i.idee)}</td><td>${esc(i.kat)}</td><td>${esc(i.st)}${i.jahr?' · '+esc(i.jahr):''}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">Keine offenen Ideen.</p>';
+}
+function row(t){const late=bucket(t)==='late';const dd=t.H?days(t.H):null;
+  const rel=t.H&&!closed(t.I)?(dd<0?`${-dd} T. überfällig`:dd===0?'heute':`in ${dd} T.`):(t.dueText||'');
+  return `<div class="task${late?' late':''}" tabindex="0" role="button" data-row="${t.row}">
+  <div class="dt">${t.H?fmt(t.H):'–'}<small>${esc(rel)}</small></div>
+  <div><div class="tt">${t.changed?'<span class="chg" title="Ungespeicherte Änderung">● </span>':''}<span class="pr pr-${esc(t.prio.toLowerCase())}" title="Priorität ${esc(t.prio)}"></span>${esc(t.task)}</div>
+  <div class="meta">${esc(cName(t.k))} · ${esc(t.bereich)} · ${esc(t.wer)}${t.L?` · <i>${esc(t.L.length>80?t.L.slice(0,80)+'…':t.L)}</i>`:''}</div></div>
+  <div class="right"><span class="tag st-${esc(t.I.toLowerCase().replace(/[^a-z]/g,''))}">${esc(t.I)}</span>${closed(t.I)?'':`<button type="button" class="done" data-done="${t.row}" title="Als erledigt markieren" aria-label="Als erledigt markieren">✓</button>`}</div></div>`}
+
+/* ---------- Bearbeiten ---------- */
+function setEdit(t,patch){const orig=D.tasks.find(x=>x.row===t.row);const e={...(S.edits[t.row]||{}),...patch};delete e._id;
+  for(const k of ['I','L','M','H'])if(k in e&&e[k]===orig[k])delete e[k];
+  if(Object.keys(e).length)S.edits[t.row]={...e,_id:orig.id};else delete S.edits[t.row];persist();render()}
+function markDone(rowN){const t=view(D.tasks.find(x=>x.row===rowN));const p={I:'Erledigt'};if(t.mEditable&&!t.M&&!t.anlass)p.M=TODAY;setEdit(t,p);toast(`«${t.task}» erledigt – nicht vergessen zu speichern.`)}
+let cur=null;
+function openPanel(rowN){const t=view(D.tasks.find(x=>x.row===rowN));cur={row:rowN,I:t.I,L:t.L,M:t.M,H:t.H};const m=D.master[t.mid]||{};
+  const p=$('#panel');p.innerHTML=`<button type="button" class="b-plain" id="pClose">Schliessen</button>
+  <p class="meta" style="margin-top:16px">${esc(cName(t.k))} · ${esc(t.strang)} · ${esc(t.bereich)}</p>
+  <h3>${esc(t.task)}</h3><p class="meta">Verantwortlich: ${esc(t.wer||'–')} · Priorität: ${esc(t.prio||'–')}${t.anlass?' · Anlass: '+esc(t.anlass):''}</p>
+  ${m.desc||m.fenster?`<div class="desc">${esc(m.desc)}${m.fenster?`<div class="hint" style="margin-top:6px">Zeitfenster: ${esc(m.fenster)}</div>`:''}</div>`:''}
+  <div class="fld"><span>Status</span><div class="seg" id="pSt">${STATUS.map(s=>`<button type="button" data-s="${s}" class="${s===t.I?'on':''}">${s}</button>`).join('')}</div></div>
+  <div class="fld"><span>Zieltermin</span>${t.hEditable?`<input type="date" id="pH" value="${esc(t.H)}"><div class="hint">${t.dueText?'In der Excel als «'+esc(t.dueText)+'» geführt – hier ein Datum setzen.':'Manuell gesetzter Termin.'}</div>`:`<div>${t.H?fmt(t.H):'–'}</div><div class="hint">Wird in der Excel aus den Masteraufgaben berechnet.</div>`}</div>
+  <div class="fld"><span>Erledigt am</span>${t.mEditable&&!t.anlass?`<input type="date" id="pM" value="${esc(t.M)}">`:'<div class="hint">Bei Kurzauftritten nicht separat geführt.</div>'}</div>
+  <div class="fld"><span>Bemerkung</span><textarea id="pL">${esc(t.L)}</textarea></div>
+  <p class="actions"><button type="button" class="b-acc" id="pOk">Übernehmen</button>${t.changed?'<button type="button" class="b-plain" id="pReset">Änderung zurücksetzen</button>':''}</p>
+  <p class="hint">Übernommene Änderungen landen erst mit «Änderungen speichern» in der Excel-Datei.</p>`;
+  p.classList.add('open');p.setAttribute('aria-hidden','false');$('#shade').classList.add('open');$('#pOk').focus()}
+function closePanel(){$('#panel').classList.remove('open');$('#panel').setAttribute('aria-hidden','true');$('#shade').classList.remove('open');cur=null}
+$('#panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!cur)return;
+  if(b.id==='pClose')return closePanel();
+  if(b.dataset.s){cur.I=b.dataset.s;for(const x of $('#pSt').children)x.classList.toggle('on',x===b);const m=$('#pM');if(m){if(cur.I==='Erledigt'&&!m.value)m.value=TODAY;if(cur.I!=='Erledigt'&&m.value===TODAY)m.value=''}}
+  if(b.id==='pReset'){delete S.edits[cur.row];persist();render();closePanel()}
+  if(b.id==='pOk'){const t=D.tasks.find(x=>x.row===cur.row);const p={I:cur.I,L:$('#pL').value.trim()};if($('#pM'))p.M=$('#pM').value;if($('#pH'))p.H=$('#pH').value;setEdit(t,p);closePanel()}});
+$('#shade').addEventListener('click',closePanel);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)closePanel();if(e.key==='Enter'&&e.target.classList?.contains('task'))openPanel(+e.target.dataset.row)});
+
+/* ---------- Excel schreiben (nur geänderte Zellen) ---------- */
+async function buildXlsx(){
+  const zip=await JSZip.loadAsync(S.buf.slice(0));const path=D.paths['Aufgaben'];
+  const doc=P.parseFromString(await zip.file(path).async('string'),'application/xml');const NS=doc.documentElement.namespaceURI;
+  const sd=doc.getElementsByTagName('sheetData')[0];const rows={};for(const r of sd.children)rows[r.getAttribute('r')]=r;
+  const styleOf=col=>{for(const r of sd.children){for(const c of r.children)if(c.getAttribute('r')?.replace(/\d+/g,'')===col&&c.getAttribute('s'))return c.getAttribute('s')}return null};
+  const cell=(rowN,col)=>{let r=rows[rowN];if(!r){r=doc.createElementNS(NS,'row');r.setAttribute('r',rowN);const nxt=[...sd.children].find(x=>+x.getAttribute('r')>rowN);sd.insertBefore(r,nxt||null);rows[rowN]=r}
+    r.removeAttribute('spans');const ref=col+rowN;let c=[...r.children].find(x=>x.getAttribute('r')===ref);
+    if(!c){c=doc.createElementNS(NS,'c');c.setAttribute('r',ref);const s=styleOf(col);if(s)c.setAttribute('s',s);const nxt=[...r.children].find(x=>colNum(x.getAttribute('r').replace(/\d+/g,''))>colNum(col));r.insertBefore(c,nxt||null)}return c};
+  const put=(c,val,kind)=>{while(c.firstChild)c.removeChild(c.firstChild);c.removeAttribute('t');if(val==='')return;
+    if(kind==='date'){const v=doc.createElementNS(NS,'v');v.textContent=String(isoToSerial(val));c.appendChild(v)}
+    else{c.setAttribute('t','inlineStr');const is=doc.createElementNS(NS,'is'),t=doc.createElementNS(NS,'t');t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');t.textContent=val;is.appendChild(t);c.appendChild(is)}};
+  const idCell=rowN=>{const r=rows[rowN];const c=r&&[...r.children].find(x=>x.getAttribute('r')==='A'+rowN);if(!c)return '';const f=c.getElementsByTagName('v')[0]||c.getElementsByTagName('t')[0];return c.getAttribute('t')==='s'?null:f?f.textContent:''};
+  const ssCheck=D.tasks.reduce((m,t)=>(m[t.row]=t.id,m),{});
+  for(const [rk,e] of Object.entries(S.edits)){const rowN=+rk;const id=idCell(rowN);if(id!==null&&id!==ssCheck[rowN])throw new Error('Zeile '+rowN+' passt nicht mehr zur Aufgaben-ID – bitte Datei neu laden.');
+    if('I' in e)put(cell(rowN,'I'),e.I,'str');if('L' in e)put(cell(rowN,'L'),e.L,'str');if('M' in e)put(cell(rowN,'M'),e.M,'date');if('H' in e)put(cell(rowN,'H'),e.H,'date')}
+  zip.file(path,'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+new XMLSerializer().serializeToString(doc).replace(/^<\?xml[^>]*\?>\s*/,''));
+  // Excel soll beim Öffnen neu rechnen; Berechnungskette neu aufbauen lassen
+  if(zip.file('xl/calcChain.xml')){zip.remove('xl/calcChain.xml');
+    let rel=await zip.file('xl/_rels/workbook.xml.rels').async('string');rel=rel.replace(/<Relationship [^>]*calcChain[^>]*\/>/,'');zip.file('xl/_rels/workbook.xml.rels',rel);
+    let ct=await zip.file('[Content_Types].xml').async('string');ct=ct.replace(/<Override [^>]*calcChain[^>]*\/>/,'');zip.file('[Content_Types].xml',ct)}
+  let wb=await zip.file('xl/workbook.xml').async('string');
+  if(!/fullCalcOnLoad/.test(wb))wb=/<calcPr/.test(wb)?wb.replace('<calcPr','<calcPr fullCalcOnLoad="1"'):wb.replace('</workbook>','<calcPr fullCalcOnLoad="1"/></workbook>');
+  zip.file('xl/workbook.xml',wb);
+  return zip.generateAsync({type:'arraybuffer',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+window.__buildXlsx=buildXlsx;
+/* ---------- Microsoft-Anmeldung (OAuth 2.0 mit PKCE, ohne Zusatzbibliothek) ---------- */
+const CFG=window.DASH_CONFIG||{};
+const AUTH='https://login.microsoftonline.com/consumers/oauth2/v2.0';
+const SCOPE='openid profile offline_access User.Read Files.ReadWrite.All';
+const REDIRECT=location.origin+location.pathname;
+const TK='gpc-dash-token';let ACCOUNT='';
+const b64url=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const rnd=n=>b64url(crypto.getRandomValues(new Uint8Array(n)));
+function tokGet(){try{return JSON.parse(localStorage.getItem(TK)||'null')}catch(e){return null}}
+function tokSet(t){try{t?localStorage.setItem(TK,JSON.stringify(t)):localStorage.removeItem(TK)}catch(e){}}
+async function login(){
+  const ver=rnd(48),state=rnd(16);const ch=b64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
+  sessionStorage.setItem('pkce',JSON.stringify({ver,state}));
+  location.href=AUTH+'/authorize?'+new URLSearchParams({client_id:CFG.clientId,response_type:'code',redirect_uri:REDIRECT,response_mode:'query',scope:SCOPE,code_challenge:ch,code_challenge_method:'S256',state,prompt:'select_account'})}
+async function tokenRequest(params){
+  const r=await fetch(AUTH+'/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:CFG.clientId,scope:SCOPE,...params})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error_description||j.error||'Anmeldung fehlgeschlagen');
+  const t={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in-120)*1000};tokSet(t);return t}
+async function handleRedirect(){
+  const q=new URLSearchParams(location.search);if(!q.has('code')&&!q.has('error'))return false;
+  history.replaceState(null,'',REDIRECT);
+  if(q.has('error'))throw new Error(q.get('error_description')||q.get('error'));
+  const p=JSON.parse(sessionStorage.getItem('pkce')||'{}');sessionStorage.removeItem('pkce');
+  if(!p.state||p.state!==q.get('state'))throw new Error('Anmeldung ungültig – bitte nochmals versuchen.');
+  await tokenRequest({grant_type:'authorization_code',code:q.get('code'),redirect_uri:REDIRECT,code_verifier:p.ver});return true}
+async function accessToken(){
+  let t=tokGet();if(!t)throw Object.assign(new Error('Bitte anmelden.'),{login:true});
+  if(Date.now()<t.exp)return t.at;
+  try{t=await tokenRequest({grant_type:'refresh_token',refresh_token:t.rt});return t.at}
+  catch(e){tokSet(null);throw Object.assign(new Error('Anmeldung abgelaufen – bitte neu anmelden.'),{login:true})}}
+async function graph(path,opt={}){
+  const r=await fetch('https://graph.microsoft.com/v1.0'+path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+await accessToken()}});
+  if(r.status===401){tokSet(null);throw Object.assign(new Error('Anmeldung abgelaufen – bitte neu anmelden.'),{login:true})}
+  return r}
+function shareId(url){return 'u!'+btoa(unescape(encodeURIComponent(url.trim()))).replace(/=+$/,'').replace(/\//g,'_').replace(/\+/g,'-')}
+const whenStr=iso=>{const d=new Date(iso);return d.toLocaleDateString('de-CH')+' '+d.toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'})};
+
+/* ---------- OneDrive laden / speichern ---------- */
+async function cloudLoad(note){
+  busy(note||'Lade Planung aus OneDrive …');
+  try{
+    if(!ACCOUNT){const me=await graph('/me?$select=displayName,userPrincipalName');if(me.ok){const j=await me.json();ACCOUNT=j.displayName||j.userPrincipalName||''}}
+    const r=await graph('/shares/'+shareId(CFG.shareUrl)+'/driveItem');
+    if(r.status===403||r.status===404)throw new Error('Kein Zugriff auf die Planungsdatei. Wurde sie für dein Microsoft-Konto freigegeben?');
+    if(!r.ok)throw new Error('OneDrive antwortet nicht ('+r.status+').');
+    const it=await r.json();const url=it['@microsoft.graph.downloadUrl'];
+    const c=await fetch(url);if(!c.ok)throw new Error('Datei konnte nicht geladen werden ('+c.status+').');
+    SRC={drive:it.parentReference.driveId,id:it.id,etag:it.eTag,modified:whenStr(it.lastModifiedDateTime),by:it.lastModifiedBy?.user?.displayName||''};
+    MODE='cloud';await load(await c.arrayBuffer(),it.name);return true}
+  catch(e){if(e.login)return showStart(e.message);toast(e.message);if(!D)showStart(e.message);return false}
+  finally{busy()}}
+async function cloudSave(){
+  const out=await buildXlsx();
+  const r=await graph(`/drives/${SRC.drive}/items/${SRC.id}/content`,{method:'PUT',headers:{'If-Match':SRC.etag,'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'},body:out});
+  if(r.status===412){const n=Object.keys(S.edits).length;await cloudLoad('Jemand hat die Datei inzwischen geändert – lade neue Version …');toast(`Die Datei wurde inzwischen geändert. Neue Version geladen, ${Object.keys(S.edits).length} von ${n} Änderungen übernommen – bitte nochmals speichern.`);return}
+  if(r.status===423)throw new Error('Die Datei ist gerade gesperrt (wahrscheinlich in Excel geöffnet). Bitte in ein paar Minuten nochmals speichern.');
+  if(r.status===403)throw new Error('Du hast nur Leserechte auf die Datei.');
+  if(!r.ok)throw new Error('Speichern fehlgeschlagen ('+r.status+').');
+  const it=await r.json();SRC={...SRC,etag:it.eTag,modified:whenStr(it.lastModifiedDateTime),by:it.lastModifiedBy?.user?.displayName||ACCOUNT};
+  const n=Object.keys(S.edits).length;S.buf=out;S.edits={};D=await parse(S.buf);persist();toast(`${n} Änderung(en) in OneDrive gespeichert.`)}
+function fileSave(out){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=S.name||'Gospopchor_Konzertplanung.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+async function save(){
+  const btn=$('#saveBtn');btn.disabled=true;btn.textContent='Speichere …';
+  try{if(MODE==='cloud')await cloudSave();
+    else{const out=await buildXlsx();fileSave(out);S.buf=out;S.edits={};D=await parse(S.buf);persist();toast('Datei heruntergeladen. Jetzt in OneDrive hochladen und die alte ersetzen.')}}
+  catch(e){if(e.login)showStart(e.message);else toast('Fehler beim Speichern: '+e.message)}
+  finally{if(D)render()}}
+
+/* ---------- Laden ---------- */
+function busy(msg){const b=$('#busy');if(msg){b.textContent=msg;b.hidden=false}else b.hidden=true}
+function showStart(msg){$('#start').hidden=false;$('#app').hidden=true;for(const id of ['#saveBtn','#reloadBtn','#logoutBtn'])$(id).hidden=true;$('#pipe').innerHTML='';$('#fileInfo').textContent='';
+  if(msg)$('#startMsg').textContent=msg;$('#loginBtn').hidden=!CFG.clientId||!CFG.shareUrl;if(!CFG.clientId||!CFG.shareUrl)$('#startMsg').textContent='Die Anmeldung ist noch nicht eingerichtet (clientId/shareUrl fehlen). Du kannst die Excel-Datei manuell öffnen.'}
+async function load(buf,name){
+  let parsed;try{parsed=await parse(buf)}catch(e){toast(e.message||'Datei konnte nicht gelesen werden.');return}
+  D=parsed;const pending=S.edits&&Object.keys(S.edits).length?S.edits:(()=>{try{return (JSON.parse(localStorage.getItem(LS)||'null')||{}).edits||{}}catch(e){return {}}})();
+  const ok=Object.entries(pending).filter(([r,e])=>D.tasks.some(t=>t.row===+r&&t.id===e._id));
+  S={name,buf,edits:Object.fromEntries(ok),loadedAt:new Date().toLocaleString('de-CH')};
+  const fill=(sel,label,vals)=>{const cur=$(sel).value;$(sel).innerHTML=`<option value="">${label}</option>`+vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');$(sel).value=cur};
+  fill('#fK','Alle Konzerte & Auftritte',[...new Set(D.tasks.map(t=>t.k))]);[...$('#fK').options].forEach(o=>{if(o.value)o.textContent=cName(o.value)});
+  fill('#fW','Alle Verantwortlichen',[...new Set(D.tasks.flatMap(t=>t.wer.split('/').map(s=>s.trim())).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de')));
+  fill('#fS','Alle Stränge',[...new Set(D.tasks.map(t=>t.strang).filter(Boolean))]);
+  $('#start').hidden=true;$('#app').hidden=false;$('#saveBtn').hidden=false;$('#reloadBtn').hidden=MODE!=='cloud';$('#logoutBtn').hidden=MODE!=='cloud';
+  persist();render()}
+function readFile(f){if(!f)return;if(!/\.xlsx$/i.test(f.name))return toast('Bitte eine .xlsx-Datei wählen.');const r=new FileReader();r.onload=()=>{MODE='file';S.edits={};load(r.result,f.name)};r.readAsArrayBuffer(f)}
+$('#openBtn2').addEventListener('click',()=>$('#fileIn').click());
+$('#loginBtn').addEventListener('click',()=>login().catch(e=>toast(e.message)));
+$('#reloadBtn').addEventListener('click',()=>cloudLoad());
+$('#logoutBtn').addEventListener('click',()=>{tokSet(null);ACCOUNT='';MODE='';D=null;persist();location.href=AUTH+'/logout?'+new URLSearchParams({post_logout_redirect_uri:REDIRECT})});
+$('#fileIn').addEventListener('change',e=>{readFile(e.target.files[0]);e.target.value=''});
+const dz=document.body;
+dz.addEventListener('dragover',e=>{e.preventDefault();$('#start').classList.add('over')});
+dz.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('#start').classList.remove('over')});
+dz.addEventListener('drop',e=>{e.preventDefault();$('#start').classList.remove('over');readFile(e.dataTransfer.files[0])});
+$('#saveBtn').addEventListener('click',save);
+$('#pipe').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;F.k=F.k===b.dataset.k?'':b.dataset.k;$('#fK').value=F.k;render()});
+$('#kpis').addEventListener('click',e=>{const b=e.target.closest('[data-kpi]');if(!b)return;F.kpi=F.kpi===b.dataset.kpi?'':b.dataset.kpi;render()});
+$('#lists').addEventListener('click',e=>{const d=e.target.closest('[data-done]');if(d){e.stopPropagation();return markDone(+d.dataset.done)}const t=e.target.closest('.task');if(t)openPanel(+t.dataset.row)});
+$('#q').addEventListener('input',e=>{F.q=e.target.value;render()});
+$('#fK').addEventListener('change',e=>{F.k=e.target.value;render()});
+$('#fW').addEventListener('change',e=>{F.w=e.target.value;render()});
+$('#fS').addEventListener('change',e=>{F.s=e.target.value;render()});
+$('#fD').addEventListener('change',e=>{F.done=e.target.checked;render()});
+$('#discardBtn').addEventListener('click',()=>{if(!Object.keys(S.edits).length)return toast('Keine Änderungen vorhanden.');S.edits={};persist();render();toast('Alle Änderungen verworfen.')});
+$('#copyBtn').addEventListener('click',async()=>{const lines=Object.entries(S.edits).map(([r,e])=>{const t=D.tasks.find(x=>x.row===+r);return `${t.id} – ${t.task}: `+[e.I&&'Status '+e.I,'L' in e&&'Bemerkung «'+e.L+'»','M' in e&&'Erledigt am '+fmt(e.M),'H' in e&&'Zieltermin '+fmt(e.H)].filter(Boolean).join(', ')});
+  if(!lines.length)return toast('Keine Änderungen vorhanden.');try{await navigator.clipboard.writeText(lines.join('\n'));toast('Änderungsliste kopiert.')}catch(e){toast('Kopieren nicht möglich.')}});
+
+(async function start(){
+  try{if(CFG.clientId&&await handleRedirect())return cloudLoad()}catch(e){showStart(e.message);return}
+  if(CFG.clientId&&CFG.shareUrl&&tokGet())return cloudLoad();
+  try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o&&o.mode==='file'&&o.b64){MODE='file';S.edits=o.edits||{};await load(unb64(o.b64),o.name);if(o.loadedAt){S.loadedAt=o.loadedAt;render()}return}}catch(e){}
+  showStart()})();
+// Beim Zurückkehren in die App prüfen, ob jemand die Datei geändert hat
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState!=='visible'||MODE!=='cloud'||!SRC||cur)return;
+  try{const r=await graph(`/drives/${SRC.drive}/items/${SRC.id}?$select=eTag`);if(r.ok&&(await r.json()).eTag!==SRC.etag)cloudLoad('Neuere Version gefunden – lade …')}catch(e){}});
+}
+</script>
+</body>
+</html>
